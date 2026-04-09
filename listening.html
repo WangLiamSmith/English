@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>句子听力学习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap');
+
+:root{
+  --bg:#1a1d23;
+  --card:#252830;
+  --card-border:#2f3340;
+  --blue:#4a9eff;
+  --blue-glow:rgba(74,158,255,.2);
+  --green:#3dd68c;
+  --green-glow:rgba(61,214,140,.2);
+  --red:#ff5f6d;
+  --orange:#f39c12;
+  --orange-glow:rgba(243,156,18,.3);
+  --purple:#9b59b6;
+  --text:#e8eaed;
+  --text-dim:#8b8f98;
+  --text-muted:#5a5e6a;
+  --input-bg:#1e2028;
+  --radius:14px;
+}
+
+html,body{height:100%;font-family:'Noto Sans SC','Segoe UI',system-ui,sans-serif}
+body{
+  background:var(--bg);color:var(--text);
+  display:flex;flex-direction:column;align-items:center;
+  overflow-x:hidden;padding:20px 16px 40px;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%,rgba(74,158,255,.06),transparent),
+    radial-gradient(ellipse 60% 40% at 80% 100%,rgba(108,92,231,.04),transparent);
+}
+
+/* === Header === */
+.header{
+  width:100%;max-width:600px;
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:20px;
+}
+.title{
+  font-size:20px;font-weight:700;color:var(--text);
+  display:flex;align-items:center;gap:8px;
+}
+.title span{color:var(--blue)}
+.manage-btn{
+  padding:8px 16px;font-size:13px;font-weight:500;cursor:pointer;
+  background:var(--card);border:1px solid var(--card-border);border-radius:8px;
+  color:var(--text-dim);font-family:inherit;transition:all .2s;
+}
+.manage-btn:hover{border-color:var(--blue);color:var(--blue)}
+
+/* === Bank Selector === */
+.bank-selector{
+  width:100%;max-width:600px;margin-bottom:24px;
+  display:flex;align-items:center;gap:12px;
+}
+.bank-label{font-size:13px;color:var(--text-muted)}
+.bank-select{
+  flex:1;max-width:200px;
+  padding:8px 12px;background:var(--input-bg);border:1px solid var(--card-border);
+  color:var(--text);border-radius:8px;font-size:14px;outline:none;cursor:pointer;
+  font-family:inherit;
+}
+.bank-select:focus{border-color:var(--blue)}
+
+/* === Word Display === */
+.word-area{
+  width:100%;max-width:600px;
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:var(--radius);padding:40px 24px;
+  text-align:center;margin-bottom:16px;
+  box-shadow:0 4px 24px rgba(0,0,0,.2);
+}
+.word-en{
+  font-family:'DM Mono',monospace;
+  font-size:48px;font-weight:500;
+  color:var(--blue);letter-spacing:2px;
+  text-shadow:0 0 40px var(--blue-glow);
+  margin-bottom:8px;
+}
+.word-phonetic{
+  font-family:'DM Mono',monospace;
+  font-size:16px;color:var(--text-dim);
+  margin-bottom:8px;
+}
+.word-cn{
+  font-size:20px;color:var(--text-dim);
+  line-height:1.6;
+}
+
+/* === Sentence Display === */
+.sentence-area{
+  width:100%;max-width:600px;
+  background:var(--input-bg);border-radius:12px;
+  padding:28px 24px;margin-bottom:20px;
+  text-align:center;
+}
+.sentence-text{
+  font-size:24px;line-height:1.6;color:var(--text);
+}
+.sentence-text .highlight{
+  color:var(--orange);font-weight:600;
+  text-shadow:0 0 12px var(--orange-glow);
+}
+.sentence-index{
+  font-size:12px;color:var(--text-muted);margin-top:12px;
+}
+
+/* === Controls === */
+.controls-area{
+  width:100%;max-width:600px;
+  display:flex;flex-direction:column;align-items:center;
+  margin-bottom:24px;
+}
+.play-controls{
+  display:flex;align-items:center;gap:16px;margin-bottom:16px;
+}
+.ctrl-btn{
+  width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--card-border);background:var(--card);
+  color:var(--text-dim);font-size:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;
+}
+.ctrl-btn:hover{border-color:var(--blue);color:var(--blue)}
+.ctrl-btn:active{transform:scale(.95)}
+.play-btn{
+  width:64px;height:64px;font-size:24px;
+  border-color:var(--blue);color:var(--blue);
+}
+.play-btn:hover{background:rgba(74,158,255,.1)}
+.play-btn.playing{
+  border-color:var(--green);color:var(--green);
+  background:rgba(61,214,140,.1);
+}
+.progress-text{
+  font-family:'DM Mono',monospace;
+  font-size:14px;color:var(--text-dim);
+  min-width:80px;text-align:center;
+}
+
+/* === Loop & Speed === */
+.loop-controls{
+  display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;justify-content:center;
+}
+.loop-btn{
+  padding:8px 16px;font-size:12px;font-weight:500;cursor:pointer;
+  background:var(--input-bg);border:1px solid var(--card-border);border-radius:6px;
+  color:var(--text-dim);font-family:inherit;transition:all .2s;
+}
+.loop-btn:hover{border-color:var(--text-dim);color:var(--text)}
+.loop-btn.active{border-color:var(--orange);color:var(--orange);background:rgba(243,156,18,.1)}
+
+.speed-controls{
+  display:flex;align-items:center;gap:8px;
+}
+.speed-label{font-size:12px;color:var(--text-muted)}
+.speed-btn{
+  padding:6px 12px;font-size:12px;cursor:pointer;
+  background:var(--input-bg);border:1px solid var(--card-border);border-radius:6px;
+  color:var(--text-dim);font-family:inherit;transition:all .2s;
+}
+.speed-btn:hover{border-color:var(--text-dim);color:var(--text)}
+.speed-btn.active{border-color:var(--blue);color:var(--blue);background:rgba(74,158,255,.1)}
+
+/* === Sentence List === */
+.sentence-list-area{
+  width:100%;max-width:600px;
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:var(--radius);padding:16px;
+  max-height:300px;overflow-y:auto;
+}
+.list-title{
+  font-size:14px;font-weight:600;color:var(--text);
+  margin-bottom:12px;padding-bottom:8px;
+  border-bottom:1px solid var(--card-border);
+}
+.sentence-item{
+  padding:10px 12px;border-radius:8px;cursor:pointer;
+  transition:all .2s;margin-bottom:4px;
+}
+.sentence-item:hover{background:var(--input-bg)}
+.sentence-item.active{background:rgba(74,158,255,.1);border:1px solid var(--blue)}
+.sentence-item .word{
+  font-family:'DM Mono',monospace;
+  font-size:14px;font-weight:500;color:var(--blue);
+  margin-bottom:4px;
+}
+.sentence-item .text{
+  font-size:13px;color:var(--text-dim);
+  padding-left:8px;
+}
+.sentence-item .text .highlight{color:var(--orange)}
+
+/* === Modal === */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(10,12,16,.92);
+  display:none;align-items:center;justify-content:center;
+  z-index:100;backdrop-filter:blur(8px);
+}
+.modal-overlay.active{display:flex}
+.modal-box{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:18px;padding:24px;
+  width:92%;max-width:500px;max-height:85vh;
+  overflow-y:auto;animation:fadeUp .3s ease;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.modal-header{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:20px;
+}
+.modal-title{font-size:18px;font-weight:700;color:var(--text)}
+.modal-close{
+  background:none;border:none;color:var(--text-muted);
+  font-size:20px;cursor:pointer;padding:4px;
+}
+.modal-close:hover{color:var(--text)}
+
+/* Form Elements */
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:13px;color:var(--text-dim);margin-bottom:6px}
+.form-input{
+  width:100%;padding:10px 12px;background:var(--input-bg);
+  border:1px solid var(--card-border);border-radius:8px;
+  color:var(--text);font-size:14px;outline:none;
+  font-family:inherit;
+}
+.form-input:focus{border-color:var(--blue)}
+.form-textarea{
+  width:100%;min-height:120px;padding:10px 12px;
+  background:var(--input-bg);border:1px solid var(--card-border);
+  border-radius:8px;color:var(--text);font-size:14px;
+  outline:none;font-family:inherit;resize:vertical;
+}
+.form-textarea:focus{border-color:var(--blue)}
+.form-btn{
+  padding:10px 20px;font-size:14px;font-weight:500;cursor:pointer;
+  border-radius:8px;font-family:inherit;transition:all .2s;
+}
+.form-btn.primary{background:var(--blue);color:#fff;border:none}
+.form-btn.primary:hover{filter:brightness(1.1)}
+.form-btn.primary:disabled{opacity:.5;cursor:not-allowed}
+.form-btn.secondary{background:var(--input-bg);color:var(--text-dim);border:1px solid var(--card-border)}
+.form-btn.secondary:hover{border-color:var(--text-dim);color:var(--text)}
+.form-btn.warn{background:var(--red);color:#fff;border:none}
+.form-btn.warn:hover{filter:brightness(1.1)}
+
+.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+/* Bank List in Modal */
+.bank-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.bank-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 16px;background:var(--input-bg);
+  border:1px solid var(--card-border);border-radius:8px;
+  cursor:pointer;transition:all .2s;
+}
+.bank-item:hover{border-color:var(--blue)}
+.bank-item.selected{border-color:var(--blue);background:rgba(74,158,255,.1)}
+.bank-item-name{font-size:14px;font-weight:500;color:var(--text)}
+.bank-item-count{font-size:12px;color:var(--text-muted)}
+.bank-item-actions{display:flex;gap:6px}
+.bank-item-btn{
+  padding:4px 10px;font-size:11px;cursor:pointer;
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:6px;color:var(--text-dim);
+  font-family:inherit;transition:all .2s;
+}
+.bank-item-btn:hover{border-color:var(--blue);color:var(--text)}
+.bank-item-btn.danger:hover{border-color:var(--red);color:var(--red)}
+
+/* Word List in Modal */
+.word-list{display:flex;flex-direction:column;gap:6px;max-height:250px;overflow-y:auto}
+.word-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 12px;background:var(--input-bg);
+  border:1px solid var(--card-border);border-radius:8px;
+}
+.word-item-en{font-family:'DM Mono',monospace;font-size:14px;color:var(--blue)}
+.word-item-cn{font-size:12px;color:var(--text-dim);flex:1;margin-left:12px}
+.word-item-btns{display:flex;gap:4px}
+
+/* Empty State */
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-muted)}
+.empty-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.empty-text{font-size:14px;margin-bottom:16px}
+.empty-hint{font-size:12px;color:var(--text-muted)}
+
+/* Tabs in Modal */
+.modal-tabs{display:flex;gap:8px;margin-bottom:16px}
+.modal-tab{
+  padding:8px 16px;font-size:13px;cursor:pointer;
+  background:var(--input-bg);border:1px solid var(--card-border);
+  border-radius:6px;color:var(--text-dim);
+  font-family:inherit;transition:all .2s;
+}
+.modal-tab:hover{border-color:var(--text-dim);color:var(--text)}
+.modal-tab.active{border-color:var(--blue);color:var(--blue);background:rgba(74,158,255,.1)}
+
+/* Responsive */
+@media(max-width:480px){
+  body{padding:12px 10px 30px}
+  .word-en{font-size:36px}
+  .word-area{padding:28px 16px}
+  .sentence-text{font-size:20px}
+  .play-btn{width:56px;height:56px;font-size:20px}
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="title"><span>🔊</span> 句子听力学习</div>
+  <button class="manage-btn" onclick="openManageModal()">管理词库</button>
+</div>
+
+<!-- Bank Selector -->
+<div class="bank-selector">
+  <span class="bank-label">当前词库：</span>
+  <select class="bank-select" id="bank-select" onchange="switchBank(this.value)">
+    <option value="">请选择词库</option>
+  </select>
+</div>
+
+<!-- Word Display -->
+<div class="word-area" id="word-area">
+  <div class="word-en" id="word-en">-</div>
+  <div class="word-phonetic" id="word-phonetic"></div>
+  <div class="word-cn" id="word-cn"></div>
+</div>
+
+<!-- Sentence Display -->
+<div class="sentence-area" id="sentence-area">
+  <div class="sentence-text" id="sentence-text">请选择词库开始学习</div>
+  <div class="sentence-index" id="sentence-index"></div>
+</div>
+
+<!-- Controls -->
+<div class="controls-area">
+  <div class="play-controls">
+    <button class="ctrl-btn" onclick="prevWord()" title="上一个单词">⏮</button>
+    <button class="ctrl-btn" onclick="prevSentence()" title="上一句">◀</button>
+    <button class="ctrl-btn play-btn" id="play-btn" onclick="togglePlay()">▶</button>
+    <button class="ctrl-btn" onclick="nextSentence()" title="下一句">▶</button>
+    <button class="ctrl-btn" onclick="nextWord()" title="下一个单词">⏭</button>
+  </div>
+  <div class="progress-text" id="progress-text">- / -</div>
+
+  <div class="loop-controls">
+    <button class="loop-btn" id="loop-off" onclick="setLoopMode('off')">不循环</button>
+    <button class="loop-btn" id="loop-sentence" onclick="setLoopMode('sentence')">单句循环</button>
+    <button class="loop-btn" id="loop-word" onclick="setLoopMode('word')">单词循环</button>
+    <button class="loop-btn" id="loop-all" onclick="setLoopMode('all')">全部循环</button>
+  </div>
+
+  <div class="speed-controls">
+    <span class="speed-label">语速：</span>
+    <button class="speed-btn" onclick="setSpeed(0.5)">0.5x</button>
+    <button class="speed-btn" onclick="setSpeed(0.75)">0.75x</button>
+    <button class="speed-btn active" onclick="setSpeed(1)">1x</button>
+    <button class="speed-btn" onclick="setSpeed(1.25)">1.25x</button>
+  </div>
+</div>
+
+<!-- Sentence List -->
+<div class="sentence-list-area" id="sentence-list-area">
+  <div class="list-title">句子列表</div>
+  <div id="sentence-list">
+    <div class="empty-state">
+      <div class="empty-icon">📝</div>
+      <div class="empty-text">暂无单词</div>
+      <div class="empty-hint">点击"管理词库"添加单词</div>
+    </div>
+  </div>
+</div>
+
+<!-- Manage Modal -->
+<div class="modal-overlay" id="manage-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">管理词库</div>
+      <button class="modal-close" onclick="closeManageModal()">&times;</button>
+    </div>
+
+    <div class="modal-tabs">
+      <button class="modal-tab active" onclick="switchManageTab('banks')">词库管理</button>
+      <button class="modal-tab" onclick="switchManageTab('words')">单词管理</button>
+      <button class="modal-tab" onclick="switchManageTab('import')">添加单词</button>
+    </div>
+
+    <!-- Banks Tab -->
+    <div id="tab-banks">
+      <div class="form-actions" style="margin-bottom:12px">
+        <button class="form-btn secondary" onclick="showCreateBank()">新建词库</button>
+      </div>
+      <div class="bank-list" id="bank-list"></div>
+    </div>
+
+    <!-- Words Tab -->
+    <div id="tab-words" style="display:none">
+      <div class="form-label">当前词库：<span id="current-bank-name">-</span></div>
+      <div class="word-list" id="word-list"></div>
+    </div>
+
+    <!-- Import Tab -->
+    <div id="tab-import" style="display:none">
+      <div class="form-group">
+        <label class="form-label">单个单词</label>
+        <div style="display:flex;gap:8px">
+          <input type="text" class="form-input" id="single-word" placeholder="输入英文单词" style="flex:1">
+          <button class="form-btn primary" onclick="addSingleWord()">添加</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">批量导入（一行一个单词）</label>
+        <textarea class="form-textarea" id="batch-words" placeholder="apple&#10;banana&#10;orange"></textarea>
+      </div>
+      <div class="form-actions">
+        <button class="form-btn secondary" onclick="clearImportForm()">清空</button>
+        <button class="form-btn primary" onclick="importBatchWords()" id="import-btn">批量导入并生成句子</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Word Modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">编辑单词</div>
+      <button class="modal-close" onclick="closeEditModal()">&times;</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">英文单词</label>
+      <input type="text" class="form-input" id="edit-word-en" readonly>
+    </div>
+    <div class="form-group">
+      <label class="form-label">音标</label>
+      <input type="text" class="form-input" id="edit-word-phonetic">
+    </div>
+    <div class="form-group">
+      <label class="form-label">释义</label>
+      <input type="text" class="form-input" id="edit-word-cn">
+    </div>
+    <div class="form-group">
+      <label class="form-label">例句（一行一个）</label>
+      <textarea class="form-textarea" id="edit-word-sentences"></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="form-btn warn" onclick="deleteCurrentWord()">删除单词</button>
+      <button class="form-btn secondary" onclick="closeEditModal()">取消</button>
+      <button class="form-btn primary" onclick="saveWordEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Bank Modal -->
+<div class="modal-overlay" id="create-bank-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">新建词库</div>
+      <button class="modal-close" onclick="closeCreateBankModal()">&times;</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">词库名称</label>
+      <input type="text" class="form-input" id="new-bank-name" placeholder="输入词库名称">
+    </div>
+    <div class="form-actions">
+      <button class="form-btn secondary" onclick="closeCreateBankModal()">取消</button>
+      <button class="form-btn primary" onclick="createBank()">创建</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ API CONFIG ============
+const API_CONFIG = {
+  url: 'https://api.deepseek.com/v1/chat/completions',
+  apiKey: 'sk-34f099774144459da2b07baa2f859d69',
+  model: 'deepseek-chat'
+};
+
+// ============ STATE ============
+let banks = [];              // 所有词库
+let currentBankId = null;    // 当前词库ID
+let currentWordIndex = 0;    // 当前单词索引
+let currentSentenceIndex = 0;// 当前句子索引（0-2）
+let isPlaying = false;       // 是否正在播放
+let loopMode = 'off';        // 循环模式: off/sentence/word/all
+let speechRate = 1;          // 语速
+let editingWordEn = null;    // 正在编辑的单词
+
+// ============ INIT ============
+function init() {
+  loadBanks();
+  renderBankSelect();
+  updateUI();
+
+  // 恢复上次状态
+  const lastBank = localStorage.getItem('lastBankId');
+  if (lastBank && banks.find(b => b.id === lastBank)) {
+    switchBank(lastBank);
+  } else if (banks.length > 0) {
+    switchBank(banks[0].id);
+  }
+}
+
+// ============ STORAGE ============
+function loadBanks() {
+  const saved = localStorage.getItem('listeningBanks');
+  if (saved) {
+    banks = JSON.parse(saved);
+  }
+  // 如果没有词库，创建一个默认词库
+  if (banks.length === 0) {
+    banks.push({
+      id: 'bank_' + Date.now(),
+      name: '我的词库',
+      words: []
+    });
+    saveBanks();
+  }
+}
+
+function saveBanks() {
+  localStorage.setItem('listeningBanks', JSON.stringify(banks));
+}
+
+// ============ BANK MANAGEMENT ============
+function renderBankSelect() {
+  const $select = document.getElementById('bank-select');
+  $select.innerHTML = banks.map(b =>
+    `<option value="${b.id}" ${b.id === currentBankId ? 'selected' : ''}>${b.name} (${b.words.length}词)</option>`
+  ).join('');
+}
+
+function switchBank(bankId) {
+  if (!bankId) return;
+  currentBankId = bankId;
+  currentWordIndex = 0;
+  currentSentenceIndex = 0;
+  localStorage.setItem('lastBankId', bankId);
+  renderBankSelect();
+  updateUI();
+}
+
+function openManageModal() {
+  window.speechSynthesis.cancel();
+  isPlaying = false;
+  document.getElementById('play-btn').innerHTML = '▶';
+  document.getElementById('play-btn').classList.remove('playing');
+
+  renderBankList();
+  document.getElementById('manage-modal').classList.add('active');
+  switchManageTab('banks');
+}
+
+function closeManageModal() {
+  document.getElementById('manage-modal').classList.remove('active');
+}
+
+function switchManageTab(tab) {
+  document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.modal-tab[onclick="switchManageTab('${tab}')"]`).classList.add('active');
+
+  document.getElementById('tab-banks').style.display = tab === 'banks' ? 'block' : 'none';
+  document.getElementById('tab-words').style.display = tab === 'words' ? 'block' : 'none';
+  document.getElementById('tab-import').style.display = tab === 'import' ? 'block' : 'none';
+
+  if (tab === 'words') renderWordList();
+}
+
+function renderBankList() {
+  const $list = document.getElementById('bank-list');
+  if (banks.length === 0) {
+    $list.innerHTML = '<div class="empty-state"><div class="empty-text">暂无词库</div></div>';
+    return;
+  }
+
+  $list.innerHTML = banks.map(b => `
+    <div class="bank-item ${b.id === currentBankId ? 'selected' : ''}" onclick="selectBank('${b.id}')">
+      <div>
+        <div class="bank-item-name">${b.name}</div>
+        <div class="bank-item-count">${b.words.length} 个单词</div>
+      </div>
+      <div class="bank-item-actions">
+        <button class="bank-item-btn" onclick="event.stopPropagation();renameBank('${b.id}')">重命名</button>
+        <button class="bank-item-btn danger" onclick="event.stopPropagation();deleteBank('${b.id}')">删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectBank(bankId) {
+  currentBankId = bankId;
+  renderBankList();
+}
+
+function showCreateBank() {
+  document.getElementById('new-bank-name').value = '';
+  document.getElementById('create-bank-modal').classList.add('active');
+}
+
+function closeCreateBankModal() {
+  document.getElementById('create-bank-modal').classList.remove('active');
+}
+
+function createBank() {
+  const name = document.getElementById('new-bank-name').value.trim();
+  if (!name) {
+    alert('请输入词库名称');
+    return;
+  }
+
+  const newBank = {
+    id: 'bank_' + Date.now(),
+    name: name,
+    words: []
+  };
+
+  banks.push(newBank);
+  saveBanks();
+  closeCreateBankModal();
+  renderBankList();
+  renderBankSelect();
+  switchBank(newBank.id);
+}
+
+function renameBank(bankId) {
+  const bank = banks.find(b => b.id === bankId);
+  if (!bank) return;
+
+  const newName = prompt('请输入新名称：', bank.name);
+  if (newName && newName.trim()) {
+    bank.name = newName.trim();
+    saveBanks();
+    renderBankList();
+    renderBankSelect();
+  }
+}
+
+function deleteBank(bankId) {
+  if (banks.length <= 1) {
+    alert('至少保留一个词库');
+    return;
+  }
+
+  if (!confirm('确定删除此词库？所有单词将被删除。')) return;
+
+  const index = banks.findIndex(b => b.id === bankId);
+  if (index > -1) {
+    banks.splice(index, 1);
+    saveBanks();
+
+    if (currentBankId === bankId) {
+      switchBank(banks[0].id);
+    }
+
+    renderBankList();
+    renderBankSelect();
+  }
+}
+
+// ============ WORD MANAGEMENT ============
+function renderWordList() {
+  const bank = banks.find(b => b.id === currentBankId);
+  document.getElementById('current-bank-name').textContent = bank ? bank.name : '-';
+
+  const $list = document.getElementById('word-list');
+  if (!bank || bank.words.length === 0) {
+    $list.innerHTML = '<div class="empty-state"><div class="empty-text">暂无单词</div></div>';
+    return;
+  }
+
+  $list.innerHTML = bank.words.map(w => `
+    <div class="word-item">
+      <span class="word-item-en">${w.en}</span>
+      <span class="word-item-cn">${w.cn || ''}</span>
+      <div class="word-item-btns">
+        <button class="bank-item-btn" onclick="editWord('${w.en}')">编辑</button>
+        <button class="bank-item-btn danger" onclick="deleteWord('${w.en}')">删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function editWord(wordEn) {
+  const bank = banks.find(b => b.id === currentBankId);
+  if (!bank) return;
+
+  const word = bank.words.find(w => w.en === wordEn);
+  if (!word) return;
+
+  editingWordEn = wordEn;
+  document.getElementById('edit-word-en').value = word.en;
+  document.getElementById('edit-word-phonetic').value = word.phonetic || '';
+  document.getElementById('edit-word-cn').value = word.cn || '';
+  document.getElementById('edit-word-sentences').value = (word.sentences || []).join('\n');
+  document.getElementById('edit-modal').classList.add('active');
+}
+
+function closeEditModal() {
+  document.getElementById('edit-modal').classList.remove('active');
+  editingWordEn = null;
+}
+
+function saveWordEdit() {
+  const bank = banks.find(b => b.id === currentBankId);
+  if (!bank || !editingWordEn) return;
+
+  const word = bank.words.find(w => w.en === editingWordEn);
+  if (!word) return;
+
+  word.phonetic = document.getElementById('edit-word-phonetic').value.trim();
+  word.cn = document.getElementById('edit-word-cn').value.trim();
+  word.sentences = document.getElementById('edit-word-sentences').value
+    .split('\n')
+    .map(s => s.trim())
+    .filter(s => s);
+
+  saveBanks();
+  closeEditModal();
+  renderWordList();
+  updateUI();
+}
+
+function deleteCurrentWord() {
+  if (!editingWordEn) return;
+  if (!confirm('确定删除此单词？')) return;
+
+  deleteWord(editingWordEn);
+  closeEditModal();
+}
+
+function deleteWord(wordEn) {
+  const bank = banks.find(b => b.id === currentBankId);
+  if (!bank) return;
+
+  const index = bank.words.findIndex(w => w.en === wordEn);
+  if (index > -1) {
+    bank.words.splice(index, 1);
+    saveBanks();
+    renderWordList();
+
+    // 调整当前索引
+    if (currentWordIndex >= bank.words.length) {
+      currentWordIndex = Math.max(0, bank.words.length - 1);
+    }
+    currentSentenceIndex = 0;
+    updateUI();
+  }
+}
+
+// ============ IMPORT ============
+async function addSingleWord() {
+  const word = document.getElementById('single-word').value.trim().toLowerCase();
+  if (!word) {
+    alert('请输入单词');
+    return;
+  }
+
+  const bank = banks.find(b => b.id === currentBankId);
+  if (!bank) {
+    alert('请先选择词库');
+    return;
+  }
+
+  // 检查是否已存在
+  if (bank.words.find(w => w.en === word)) {
+    alert('单词已存在');
+    return;
+  }
+
+  document.getElementById('single-word').value = '';
+  await generateWordData([word], bank);
+}
+
+async function importBatchWords() {
+  const text = document.getElementById('batch-words').value.trim();
+  if (!text) {
+    alert('请输入单词');
+    return;
+  }
+
+  const words = text.split('\n')
+    .map(w => w.trim().toLowerCase())
+    .filter(w => w && /^[a-z]+$/.test(w));
+
+  if (words.length === 0) {
+    alert('未找到有效单词');
+    return;
+  }
+
+  const bank = banks.find(b => b.id === currentBankId);
+  if (!bank) {
+    alert('请先选择词库');
+    return;
+  }
+
+  // 过滤已存在的单词
+  const existing = new Set(bank.words.map(w => w.en));
+  const newWords = words.filter(w => !existing.has(w));
+
+  if (newWords.length === 0) {
+    alert('所有单词已存在');
+    return;
+  }
+
+  const $btn = document.getElementById('import-btn');
+  $btn.disabled = true;
+  $btn.textContent = `正在生成 ${newWords.length} 个单词...`;
+
+  await generateWordData(newWords, bank);
+
+  $btn.disabled = false;
+  $btn.textContent = '批量导入并生成句子';
+  document.getElementById('batch-words').value = '';
+}
+
+async function generateWordData(words, bank) {
+  const prompt = `请为以下英语单词生成音标、词性释义和3个简单句子。
+要求：
+1. 每个句子不超过10个单词
+2. 句子要自然实用
+3. 按JSON数组格式返回
+
+单词列表：${words.join(', ')}
+
+返回格式：
+[
+  {"word":"apple","phonetic":"/ˈæpəl/","cn":"n. 苹果","sentences":["I like apples.","This is a red apple.","She eats an apple every day."]},
+  ...
+]`;
+
+  try {
+    const response = await fetch(API_CONFIG.url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${API_CONFIG.apiKey}`
+      },
+      body: JSON.stringify({
+        model: API_CONFIG.model,
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.7
+      })
+    });
+
+    const data = await response.json();
+    const content = data.choices[0].message.content;
+
+    // 提取JSON
+    const jsonMatch = content.match(/\[[\s\S]*\]/);
+    if (jsonMatch) {
+      const wordDataList = JSON.parse(jsonMatch[0]);
+
+      wordDataList.forEach(wd => {
+        bank.words.push({
+          en: wd.word.toLowerCase(),
+          phonetic: wd.phonetic || '',
+          cn: wd.cn || '',
+          sentences: wd.sentences || []
+        });
+      });
+
+      saveBanks();
+      renderBankSelect();
+      renderWordList();
+      updateUI();
+
+      alert(`成功添加 ${wordDataList.length} 个单词`);
+    }
+  } catch (err) {
+    console.error(err);
+    alert('生成失败：' + err.message);
+  }
+}
+
+function clearImportForm() {
+  document.getElementById('single-word').value = '';
+  document.getElementById('batch-words').value = '';
+}
+
+// ============ PLAYBACK ============
+function speak(text, onEnd) {
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-GB';
+  u.rate = speechRate;
+  if (onEnd) u.onend = onEnd;
+  window.speechSynthesis.speak(u);
+}
+
+function getCurrentWord() {
+  const bank = banks.find(b => b.id === currentBankId);
+  if (!bank || bank.words.length === 0) return null;
+  return bank.words[currentWordIndex];
+}
+
+function getCurrentSentence() {
+  const word = getCurrentWord();
+  if (!word || !word.sentences || word.sentences.length === 0) return null;
+  return word.sentences[currentSentenceIndex];
+}
+
+function updateUI() {
+  const word = getCurrentWord();
+  const sentence = getCurrentSentence();
+  const bank = banks.find(b => b.id === currentBankId);
+
+  if (!bank || !word) {
+    document.getElementById('word-en').textContent = '-';
+    document.getElementById('word-phonetic').textContent = '';
+    document.getElementById('word-cn').textContent = '';
+    document.getElementById('sentence-text').innerHTML = '请添加单词开始学习';
+    document.getElementById('sentence-index').textContent = '';
+    document.getElementById('progress-text').textContent = '- / -';
+    renderSentenceList();
+    return;
+  }
+
+  // 更新单词显示
+  document.getElementById('word-en').textContent = word.en;
+  document.getElementById('word-phonetic').textContent = word.phonetic || '';
+  document.getElementById('word-cn').textContent = word.cn || '';
+
+  // 更新句子显示（高亮单词）
+  if (sentence) {
+    const regex = new RegExp(`\\b${word.en}\\b`, 'gi');
+    const highlighted = sentence.replace(regex, `<span class="highlight">${word.en}</span>`);
+    document.getElementById('sentence-text').innerHTML = highlighted;
+  } else {
+    document.getElementById('sentence-text').innerHTML = '暂无例句';
+  }
+
+  // 更新进度
+  const totalSentences = bank.words.reduce((sum, w) => sum + (w.sentences?.length || 0), 0);
+  const currentAbsIndex = bank.words.slice(0, currentWordIndex).reduce((sum, w) => sum + (w.sentences?.length || 0), 0) + currentSentenceIndex + 1;
+  document.getElementById('sentence-index').textContent = `第 ${currentSentenceIndex + 1} 句 / 共 ${(word.sentences?.length || 0)} 句`;
+  document.getElementById('progress-text').textContent = `${currentAbsIndex} / ${totalSentences}`;
+
+  renderSentenceList();
+}
+
+function renderSentenceList() {
+  const bank = banks.find(b => b.id === currentBankId);
+  const $list = document.getElementById('sentence-list');
+
+  if (!bank || bank.words.length === 0) {
+    $list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📝</div>
+        <div class="empty-text">暂无单词</div>
+        <div class="empty-hint">点击"管理词库"添加单词</div>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+  bank.words.forEach((word, wi) => {
+    (word.sentences || []).forEach((s, si) => {
+      const isActive = wi === currentWordIndex && si === currentSentenceIndex;
+      const regex = new RegExp(`\\b${word.en}\\b`, 'gi');
+      const highlighted = s.replace(regex, `<span class="highlight">${word.en}</span>`);
+
+      html += `
+        <div class="sentence-item ${isActive ? 'active' : ''}" onclick="jumpTo(${wi}, ${si})">
+          <div class="word">${si === 0 ? word.en : ''}</div>
+          <div class="text">${highlighted}</div>
+        </div>
+      `;
+    });
+  });
+
+  $list.innerHTML = html;
+}
+
+function jumpTo(wordIndex, sentenceIndex) {
+  currentWordIndex = wordIndex;
+  currentSentenceIndex = sentenceIndex;
+  updateUI();
+  if (isPlaying) speakCurrentSentence();
+}
+
+function speakCurrentSentence() {
+  const sentence = getCurrentSentence();
+  if (!sentence) return;
+
+  speak(sentence, () => {
+    if (isPlaying) {
+      setTimeout(() => nextSentence(), 500);
+    }
+  });
+}
+
+function togglePlay() {
+  const bank = banks.find(b => b.id === currentBankId);
+  if (!bank || bank.words.length === 0) {
+    alert('请先添加单词');
+    return;
+  }
+
+  isPlaying = !isPlaying;
+  const $btn = document.getElementById('play-btn');
+  $btn.innerHTML = isPlaying ? '⏸' : '▶';
+  $btn.classList.toggle('playing', isPlaying);
+
+  if (isPlaying) {
+    speakCurrentSentence();
+  } else {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function prevSentence() {
+  const word = getCurrentWord();
+  if (!word) return;
+
+  if (currentSentenceIndex > 0) {
+    currentSentenceIndex--;
+  } else if (currentWordIndex > 0) {
+    currentWordIndex--;
+    currentSentenceIndex = Math.max(0, (getCurrentWord()?.sentences?.length || 1) - 1);
+  } else if (loopMode === 'all') {
+    const bank = banks.find(b => b.id === currentBankId);
+    currentWordIndex = bank.words.length - 1;
+    currentSentenceIndex = Math.max(0, (getCurrentWord()?.sentences?.length || 1) - 1);
+  }
+
+  updateUI();
+  if (isPlaying) speakCurrentSentence();
+}
+
+function nextSentence() {
+  const word = getCurrentWord();
+  const bank = banks.find(b => b.id === currentBankId);
+  if (!word || !bank) return;
+
+  const sentencesPerWord = word.sentences?.length || 0;
+
+  if (loopMode === 'sentence') {
+    // 单句循环：什么都不做
+  } else if (loopMode === 'word') {
+    // 单词循环
+    currentSentenceIndex = (currentSentenceIndex + 1) % sentencesPerWord;
+  } else if (loopMode === 'all') {
+    // 全部循环
+    if (currentSentenceIndex < sentencesPerWord - 1) {
+      currentSentenceIndex++;
+    } else {
+      currentSentenceIndex = 0;
+      currentWordIndex = (currentWordIndex + 1) % bank.words.length;
+    }
+  } else {
+    // 不循环
+    if (currentSentenceIndex < sentencesPerWord - 1) {
+      currentSentenceIndex++;
+    } else if (currentWordIndex < bank.words.length - 1) {
+      currentWordIndex++;
+      currentSentenceIndex = 0;
+    } else {
+      // 播放完毕
+      isPlaying = false;
+      document.getElementById('play-btn').innerHTML = '▶';
+      document.getElementById('play-btn').classList.remove('playing');
+      return;
+    }
+  }
+
+  updateUI();
+  if (isPlaying) speakCurrentSentence();
+}
+
+function prevWord() {
+  const bank = banks.find(b => b.id === currentBankId);
+  if (!bank || bank.words.length === 0) return;
+
+  if (currentWordIndex > 0) {
+    currentWordIndex--;
+  } else if (loopMode === 'all') {
+    currentWordIndex = bank.words.length - 1;
+  }
+  currentSentenceIndex = 0;
+  updateUI();
+  if (isPlaying) speakCurrentSentence();
+}
+
+function nextWord() {
+  const bank = banks.find(b => b.id === currentBankId);
+  if (!bank || bank.words.length === 0) return;
+
+  if (currentWordIndex < bank.words.length - 1) {
+    currentWordIndex++;
+  } else if (loopMode === 'all') {
+    currentWordIndex = 0;
+  }
+  currentSentenceIndex = 0;
+  updateUI();
+  if (isPlaying) speakCurrentSentence();
+}
+
+// ============ LOOP & SPEED ============
+function setLoopMode(mode) {
+  loopMode = mode;
+  document.querySelectorAll('.loop-btn').forEach(btn => btn.classList.remove('active'));
+  document.getElementById('loop-' + mode).classList.add('active');
+}
+
+function setSpeed(rate) {
+  speechRate = rate;
+  document.querySelectorAll('.speed-btn').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+// ============ KEYBOARD SHORTCUTS ============
+document.addEventListener('keydown', function(e) {
+  // 忽略输入框
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+  switch(e.key) {
+    case ' ':
+      e.preventDefault();
+      togglePlay();
+      break;
+    case 'ArrowLeft':
+      e.preventDefault();
+      prevSentence();
+      break;
+    case 'ArrowRight':
+      e.preventDefault();
+      nextSentence();
+      break;
+    case 'ArrowUp':
+      e.preventDefault();
+      prevWord();
+      break;
+    case 'ArrowDown':
+      e.preventDefault();
+      nextWord();
+      break;
+  }
+});
+
+// Close modal on outside click
+document.getElementById('manage-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeManageModal();
+});
+document.getElementById('edit-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeEditModal();
+});
+document.getElementById('create-bank-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeCreateBankModal();
+});
+
+// ============ START ============
+init();
+</script>
+</body>
+</html>
